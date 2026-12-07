@@ -1,11 +1,14 @@
-export default async function handler(req, res) {
-  // Known permanent public test post with video (X official account)
+module.exports = async function handler(req, res) {
   const testTweetId = '1708152398914306278';
 
   try {
     const [fxRes, vxRes] = await Promise.allSettled([
-      fetch(`https://api.fxtwitter.com/status/${testTweetId}`),
-      fetch(`https://api.vxtwitter.com/Twitter/status/${testTweetId}`)
+      fetch(`https://api.fxtwitter.com/status/${testTweetId}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      }),
+      fetch(`https://api.vxtwitter.com/Twitter/status/${testTweetId}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0' }
+      })
     ]);
 
     let hasValidVideo = false;
@@ -13,7 +16,7 @@ export default async function handler(req, res) {
     if (fxRes.status === 'fulfilled' && fxRes.value.ok) {
       const fxJson = await fxRes.value.json();
       const videos = fxJson?.tweet?.media?.videos || fxJson?.tweet?.media?.all || [];
-      if (videos.some((v) => v?.url && v.url.includes('.mp4'))) {
+      if (Array.isArray(videos) && videos.some((v) => v?.url && v.url.includes('.mp4'))) {
         hasValidVideo = true;
       }
     }
@@ -21,7 +24,7 @@ export default async function handler(req, res) {
     if (!hasValidVideo && vxRes.status === 'fulfilled' && vxRes.value.ok) {
       const vxJson = await vxRes.value.json();
       const media = vxJson?.media_extended || [];
-      if (media.some((m) => m?.url && m.url.includes('.mp4'))) {
+      if (Array.isArray(media) && media.some((m) => m?.url && m.url.includes('.mp4'))) {
         hasValidVideo = true;
       }
     }
@@ -29,7 +32,7 @@ export default async function handler(req, res) {
     if (!hasValidVideo) {
       return res.status(503).json({
         status: 'degraded',
-        message: 'Upstream Twitter media extractors did not return an MP4 stream',
+        message: 'Upstream extractors did not return an MP4 stream',
         timestamp: new Date().toISOString()
       });
     }
@@ -42,8 +45,8 @@ export default async function handler(req, res) {
   } catch (error) {
     return res.status(500).json({
       status: 'error',
-      message: error.message,
+      message: error?.message || 'Unknown error',
       timestamp: new Date().toISOString()
     });
   }
-}
+};
