@@ -488,18 +488,22 @@ export default function App() {
     }
   };
 
-  const handleDownloadFile = async (qualityItem) => {
+const handleDownloadFile = async (qualityItem) => {
     if (!qualityItem?.url) return;
     setDownloadingId(qualityItem.id);
-    setDownloadProgress(15);
+    setDownloadProgress(20);
 
     const cleanFilename = `Free_Twitter_Video_${result?.authorHandle || 'media'}_${qualityItem.resolution || 'HD'}.${(
       qualityItem.ext || 'mp4'
     ).toLowerCase()}`;
 
+    const proxyUrl = `/api/download?url=${encodeURIComponent(qualityItem.url)}&filename=${encodeURIComponent(
+      cleanFilename
+    )}`;
+
     try {
-      const response = await fetch(qualityItem.url, { mode: 'cors' });
-      if (!response.ok) throw new Error('Direct stream fallback');
+      const response = await fetch(proxyUrl);
+      if (!response.ok) throw new Error('Proxy stream fallback');
 
       const contentLength = response.headers.get('content-length');
       const total = contentLength ? parseInt(contentLength, 10) : 0;
@@ -534,24 +538,16 @@ export default function App() {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
         setDownloadProgress(100);
       } else {
-        const blob = await response.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = cleanFilename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-        setDownloadProgress(100);
+        window.location.assign(proxyUrl);
       }
     } catch (err) {
-      window.open(qualityItem.url, '_blank', 'noopener,noreferrer');
+      // Fallback: let browser download directly from the attachment endpoint without opening video.twimg.com
+      window.location.assign(proxyUrl);
     } finally {
       setTimeout(() => {
         setDownloadingId(null);
         setDownloadProgress(0);
-      }, 500);
+      }, 600);
     }
   };
 
