@@ -11,6 +11,7 @@ import {
   Smartphone,
   Monitor,
   CheckCircle2,
+  Play,
   X
 } from 'lucide-react';
 
@@ -26,6 +27,89 @@ function extractTweetId(input) {
 function normalizeImageBaseUrl(rawUrl) {
   if (!rawUrl) return '';
   return rawUrl.split('?')[0].replace(/\.(jpg|jpeg|png|webp)$/i, '');
+}
+
+// ============================================================================
+// SAFE THUMBNAIL + VIDEO PREVIEW PLAYER (Fixes Safari Black Screen)
+// ============================================================================
+function MediaPreviewPlayer({ mediaItem }) {
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  if (mediaItem.type === 'photo') {
+    return (
+      <img
+        src={mediaItem.previewUrl}
+        alt="Free Twitter Video Download media"
+        referrerPolicy="no-referrer"
+        className="w-full h-full object-contain"
+      />
+    );
+  }
+
+  // Show active video player once user clicks Play (unless blocked by browser)
+  if (isPlaying && !videoFailed && mediaItem.previewUrl) {
+    return (
+      <video
+        key={mediaItem.previewUrl}
+        src={mediaItem.previewUrl}
+        poster={mediaItem.thumbnail}
+        controls
+        autoPlay
+        playsInline
+        loop={mediaItem.type === 'gif'}
+        onError={() => {
+          setVideoFailed(true);
+          setIsPlaying(false);
+        }}
+        className="w-full h-full object-contain bg-black"
+      />
+    );
+  }
+
+  // Default: Always render crisp thumbnail banner with Play overlay (no black screen)
+  return (
+    <div
+      onClick={() => {
+        if (!videoFailed && mediaItem.previewUrl) {
+          setIsPlaying(true);
+        }
+      }}
+      className="w-full h-full relative flex items-center justify-center bg-[#162D1F] cursor-pointer group overflow-hidden"
+    >
+      {mediaItem.thumbnail && !thumbFailed ? (
+        <img
+          src={mediaItem.thumbnail}
+          alt="Video thumbnail preview"
+          referrerPolicy="no-referrer"
+          onError={() => setThumbFailed(true)}
+          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+        />
+      ) : (
+        <div className="flex flex-col items-center justify-center text-[#E8DCC4]/75 p-4 text-center">
+          <Sparkles className="w-7 h-7 text-[#8B5CF6] mb-2" />
+          <span className="text-xs font-semibold">
+            {mediaItem.type === 'gif' ? 'Twitter GIF Ready' : 'HD Video Ready to Download'}
+          </span>
+        </div>
+      )}
+
+      {/* Subtle dark gradient + Play button overlay */}
+      <div className="absolute inset-0 bg-black/25 group-hover:bg-black/35 transition flex items-center justify-center">
+        <div className="w-14 h-14 rounded-full bg-[#8B5CF6] group-hover:bg-[#7c4dff] text-white flex items-center justify-center shadow-2xl transition-transform group-hover:scale-105">
+          <Play className="w-6 h-6 fill-white ml-0.5" />
+        </div>
+      </div>
+
+      {/* Resolution / Format Badge */}
+      {mediaItem.bestQuality?.resolution && (
+        <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-black/75 text-[#E8DCC4] text-[10px] font-bold tracking-wider uppercase backdrop-blur-xs">
+          {mediaItem.type === 'gif' ? 'GIF • MP4' : `${mediaItem.bestQuality.resolution} • MP4`}
+        </span>
+      )}
+    </div>
+  );
 }
 
 // ============================================================================
@@ -297,10 +381,10 @@ export default function App() {
         });
 
         const thumbRaw =
-          synItem?.media_url_https ||
-          syndicationData?.video?.poster ||
           fxItem?.thumbnail_url ||
           vxItem?.thumbnail_url ||
+          synItem?.media_url_https ||
+          syndicationData?.video?.poster ||
           '';
 
         mediaItems.push({
@@ -637,23 +721,7 @@ export default function App() {
                     )}
 
                     <div className="w-full rounded-2xl overflow-hidden bg-black border border-[#E8DCC4]/15 aspect-video max-h-[360px] relative flex items-center justify-center shadow-inner">
-                      {mediaItem.type === 'video' || mediaItem.type === 'gif' ? (
-                        <video
-                          key={mediaItem.previewUrl}
-                          src={mediaItem.previewUrl}
-                          poster={mediaItem.thumbnail}
-                          controls
-                          playsInline
-                          loop={mediaItem.type === 'gif'}
-                          className="w-full h-full object-contain"
-                        />
-                      ) : (
-                        <img
-                          src={mediaItem.previewUrl}
-                          alt="Free Twitter Video Download media"
-                          className="w-full h-full object-contain"
-                        />
-                      )}
+                      <MediaPreviewPlayer mediaItem={mediaItem} />
                     </div>
 
                     {mediaItem.bestQuality && (
@@ -923,12 +991,12 @@ export default function App() {
               <ul className="space-y-2 text-[#E8DCC4]/70">
                 <li>
                   <a
-                    href="https://insta-reel-downloader-five.vercel.app"
+                    href="https://freeinstagramvideodownloader.com"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-[#8B5CF6] transition flex items-center gap-1.5"
                   >
-                    <span>Instagram Reel Downloader</span>
+                    <span>Free Instagram Video Downloader</span>
                   </a>
                 </li>
               </ul>
