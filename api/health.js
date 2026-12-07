@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   }
 
   // Known working public video tweet ID
-  const testTweetId = '2129439125183008869';
+  const testTweetId = '1947894181852287268';
   const host = req.headers.host || 'freetwittervideodownloader.com';
   const protocol = host.includes('localhost') ? 'http' : 'https';
 
