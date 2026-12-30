@@ -1100,4 +1100,3 @@ const handleDownloadFile = async (qualityItem) => {
       )}
     </div>
   );
-}
