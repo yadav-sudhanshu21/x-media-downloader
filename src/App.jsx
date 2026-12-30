@@ -550,6 +550,13 @@ const handleDownloadFile = async (qualityItem) => {
       }, 600);
     }
   };
+  };
+
+  return (
+    <div className="min-h-screen bg-[#1F3D2B] text-[#E8DCC4] font-sans selection:bg-[#8B5CF6] selection:text-white overflow-x-hidden">
+      {/* ================================================================= */}
+      {/* HERO SECTION WITH FERNWOOD DOT MATRIX + SAND BEIGE HORIZON MIST   */}
+      {/* ================================================================= */}
       {/* HERO SECTION WITH FERNWOOD DOT MATRIX + SAND BEIGE HORIZON MIST   */}
       {/* ================================================================= */}
       <section className="relative min-h-[82vh] flex flex-col justify-between overflow-hidden">
