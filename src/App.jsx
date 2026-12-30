@@ -493,17 +493,17 @@ const handleDownloadFile = async (qualityItem) => {
     setDownloadingId(qualityItem.id);
     setDownloadProgress(20);
 
-    const cleanFilename = `Free_Twitter_Video_${result?.authorHandle || 'media'}_${qualityItem.resolution || 'HD'}.${(
-      qualityItem.ext || 'mp4'
-    ).toLowerCase()}`;
+    const ext = (qualityItem.ext || 'mp4').toLowerCase();
+    const cleanFilename = `Free_Twitter_Video_${result?.authorHandle || 'media'}_${qualityItem.resolution || 'HD'}.${ext}`;
 
     const proxyUrl = `/api/download?url=${encodeURIComponent(qualityItem.url)}&filename=${encodeURIComponent(
       cleanFilename
     )}`;
 
     try {
-      const response = await fetch(proxyUrl);
-      if (!response.ok) throw new Error('Proxy stream fallback');
+      // 1. DIRECT DOWNLOAD FIRST (0 bytes of Vercel Fast Origin Transfer)
+      const response = await fetch(qualityItem.url);
+      if (!response.ok) throw new Error('Direct CDN fetch blocked');
 
       const contentLength = response.headers.get('content-length');
       const total = contentLength ? parseInt(contentLength, 10) : 0;
@@ -526,7 +526,7 @@ const handleDownloadFile = async (qualityItem) => {
         }
 
         const blob = new Blob(chunks, {
-          type: qualityItem.ext === 'MP4' ? 'video/mp4' : 'image/jpeg'
+          type: ext === 'mp4' ? 'video/mp4' : 'image/jpeg'
         });
         const blobUrl = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -538,10 +538,10 @@ const handleDownloadFile = async (qualityItem) => {
         setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
         setDownloadProgress(100);
       } else {
-        window.location.assign(proxyUrl);
+        throw new Error('No readable stream');
       }
     } catch (err) {
-      // Fallback: let browser download directly from the attachment endpoint without opening video.twimg.com
+      // 2. FALLBACK: Only hit Vercel /api/download if the user's browser blocked the direct CDN fetch
       window.location.assign(proxyUrl);
     } finally {
       setTimeout(() => {
@@ -550,10 +550,6 @@ const handleDownloadFile = async (qualityItem) => {
       }, 600);
     }
   };
-
-  return (
-    <div className="min-h-screen bg-[#1F3D2B] text-[#E8DCC4] font-sans selection:bg-[#8B5CF6] selection:text-white overflow-x-hidden">
-      {/* ================================================================= */}
       {/* HERO SECTION WITH FERNWOOD DOT MATRIX + SAND BEIGE HORIZON MIST   */}
       {/* ================================================================= */}
       <section className="relative min-h-[82vh] flex flex-col justify-between overflow-hidden">
