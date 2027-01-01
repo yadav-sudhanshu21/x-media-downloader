@@ -488,72 +488,49 @@ export default function App() {
     }
   };
 
-  const handleDownloadFile = async (qualityItem) => {
+ const handleDownloadFile = async (qualityItem) => {
     if (!qualityItem?.url) return;
     setDownloadingId(qualityItem.id);
-    setDownloadProgress(20);
+    setDownloadProgress(30);
 
     const ext = (qualityItem.ext || 'mp4').toLowerCase();
-    const cleanFilename = `Free_Twitter_Video_${result?.authorHandle || 'media'}_${qualityItem.resolution || 'HD'}.${ext}`;
+    const cleanFilename = `Free_Twitter_Video_downloader_${result?.authorHandle || 'media'}_${qualityItem.resolution || 'HD'}.${ext}`;
+
+    // Replace with your deployed Cloudflare Worker URL
+    const WORKER_URL = 'https://x-download-proxy.peace41x.workers.dev/';
+    const workerEndpoint = `${WORKER_URL}?url=${encodeURIComponent(
+      qualityItem.url
+    )}&filename=${encodeURIComponent(cleanFilename)}`;
 
     try {
-      // 1. Try direct CORS fetch -> Blob for forced custom filename & progress bar
-      const response = await fetch(qualityItem.url);
-      if (!response.ok) throw new Error('Direct CDN fetch blocked');
+      // 1. Quick HEAD probe (2.5s timeout) to confirm Worker is online & under daily limit
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2500);
 
-      const contentLength = response.headers.get('content-length');
-      const total = contentLength ? parseInt(contentLength, 10) : 0;
-      let loaded = 0;
+      const probe = await fetch(workerEndpoint, {
+        method: 'HEAD',
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
 
-      if (response.body) {
-        const reader = response.body.getReader();
-        const chunks = [];
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          loaded += value.length;
-          if (total) {
-            setDownloadProgress(Math.min(98, Math.round((loaded / total) * 100)));
-          } else {
-            setDownloadProgress((prev) => Math.min(95, prev + 15));
-          }
-        }
-
-        const blob = new Blob(chunks, {
-          type: ext === 'mp4' ? 'video/mp4' : 'image/jpeg'
-        });
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = cleanFilename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
-        setDownloadProgress(100);
-      } else {
-        throw new Error('No readable stream');
+      if (!probe.ok) {
+        throw new Error(`Worker unavailable: ${probe.status}`);
       }
-    } catch (err) {
-      // 2. Fallback: open direct Twitter CDN URL instead of routing through Vercel /api/download
-      const a = document.createElement('a');
-      a.href = qualityItem.url;
-      a.download = cleanFilename;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+
+      // 2. Worker is healthy — trigger native forced-filename download stream
+      setDownloadProgress(100);
+      window.location.assign(workerEndpoint);
+    } catch {
+      // 3. Fallback (limit reached / 429 / 1027 / timeout / network error): open direct video.twimg.com URL
+      setDownloadProgress(100);
+      window.open(qualityItem.url, '_blank', 'noopener,noreferrer');
     } finally {
       setTimeout(() => {
         setDownloadingId(null);
         setDownloadProgress(0);
-      }, 600);
+      }, 900);
     }
   };
-
   return (
     <div className="min-h-screen bg-[#1F3D2B] text-[#E8DCC4] font-sans selection:bg-[#8B5CF6] selection:text-white overflow-x-hidden">
       {/* ================================================================= */}
@@ -617,7 +594,7 @@ export default function App() {
           className="relative z-20 max-w-4xl w-full mx-auto px-6 pt-14 pb-28 text-center flex flex-col items-center"
         >
           <h1 className="text-4xl sm:text-6xl md:text-[64px] font-bold tracking-tight text-[#E8DCC4] leading-[1.08] max-w-3xl">
-            Twitter Video Download
+            Free Twitter Video Downloader
           </h1>
 
           <p className="mt-5 text-base sm:text-lg text-[#E8DCC4]/85 max-w-xl leading-relaxed font-normal">
