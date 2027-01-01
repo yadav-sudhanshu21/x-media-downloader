@@ -488,7 +488,7 @@ export default function App() {
     }
   };
 
-const handleDownloadFile = async (qualityItem) => {
+  const handleDownloadFile = async (qualityItem) => {
     if (!qualityItem?.url) return;
     setDownloadingId(qualityItem.id);
     setDownloadProgress(20);
@@ -550,12 +550,9 @@ const handleDownloadFile = async (qualityItem) => {
       }, 600);
     }
   };
-  };
 
   return (
     <div className="min-h-screen bg-[#1F3D2B] text-[#E8DCC4] font-sans selection:bg-[#8B5CF6] selection:text-white overflow-x-hidden">
-      {/* ================================================================= */}
-      {/* HERO SECTION WITH FERNWOOD DOT MATRIX + SAND BEIGE HORIZON MIST   */}
       {/* ================================================================= */}
       {/* HERO SECTION WITH FERNWOOD DOT MATRIX + SAND BEIGE HORIZON MIST   */}
       {/* ================================================================= */}
@@ -594,7 +591,7 @@ const handleDownloadFile = async (qualityItem) => {
             className="flex items-center gap-2.5 text-[#E8DCC4] hover:opacity-90 transition"
           >
             <span className="w-7 h-7 rounded-full bg-[#E8DCC4]/15 border border-[#E8DCC4]/30 flex items-center justify-center">
-             <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <Download className="w-3.5 h-3.5 text-[#8B5CF6]" />
             </span>
             <span className="font-bold tracking-tight text-lg text-[#E8DCC4]">
               Free Twitter Video Downloader
@@ -1100,3 +1097,4 @@ const handleDownloadFile = async (qualityItem) => {
       )}
     </div>
   );
+}
