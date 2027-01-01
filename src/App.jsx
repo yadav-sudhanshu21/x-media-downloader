@@ -496,12 +496,8 @@ export default function App() {
     const ext = (qualityItem.ext || 'mp4').toLowerCase();
     const cleanFilename = `Free_Twitter_Video_${result?.authorHandle || 'media'}_${qualityItem.resolution || 'HD'}.${ext}`;
 
-    const proxyUrl = `/api/download?url=${encodeURIComponent(qualityItem.url)}&filename=${encodeURIComponent(
-      cleanFilename
-    )}`;
-
     try {
-      // 1. DIRECT DOWNLOAD FIRST (0 bytes of Vercel Fast Origin Transfer)
+      // 1. Try direct CORS fetch -> Blob for forced custom filename & progress bar
       const response = await fetch(qualityItem.url);
       if (!response.ok) throw new Error('Direct CDN fetch blocked');
 
@@ -541,8 +537,15 @@ export default function App() {
         throw new Error('No readable stream');
       }
     } catch (err) {
-      // 2. FALLBACK: Only hit Vercel /api/download if the user's browser blocked the direct CDN fetch
-      window.location.assign(proxyUrl);
+      // 2. Fallback: open direct Twitter CDN URL instead of routing through Vercel /api/download
+      const a = document.createElement('a');
+      a.href = qualityItem.url;
+      a.download = cleanFilename;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
     } finally {
       setTimeout(() => {
         setDownloadingId(null);
