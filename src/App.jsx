@@ -855,7 +855,7 @@ export default function App() {
             </div>
           </div>
 
-          {/* INTERACTIVE FAQ ACCORDION */}
+        {/* INTERACTIVE FAQ ACCORDION */}
           <div className="pt-14">
             <div className="mb-8">
               <span className="text-xs font-semibold uppercase tracking-widest text-[#8B5CF6]">
@@ -874,25 +874,36 @@ export default function App() {
                     key={idx}
                     className="rounded-2xl bg-[#1F3D2B] text-[#E8DCC4] border border-[#1F3D2B]/15 overflow-hidden shadow-md"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
-                      className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-[#264934] transition"
+                    <h3 className="m-0">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
+                        className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 cursor-pointer hover:bg-[#264934] transition"
+                      >
+                        <span className="font-bold text-sm sm:text-base text-[#E8DCC4]">
+                          {item.q}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 text-[#8B5CF6] shrink-0 transition-transform duration-200 ${
+                            isOpen ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </button>
+                    </h3>
+
+                    {/* Always kept in the DOM for Googlebot, smoothly collapsed with CSS */}
+                    <div
+                      className={`grid transition-all duration-200 ease-in-out ${
+                        isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                      }`}
                     >
-                      <span className="font-bold text-sm sm:text-base text-[#E8DCC4]">
-                        {item.q}
-                      </span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-[#8B5CF6] shrink-0 transition-transform duration-200 ${
-                          isOpen ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="px-6 pb-5 pt-1 text-xs sm:text-sm text-[#E8DCC4]/75 leading-relaxed border-t border-[#E8DCC4]/10">
-                        {item.a}
+                      <div className="overflow-hidden">
+                        <div className="px-6 pb-5 pt-1 text-xs sm:text-sm text-[#E8DCC4]/75 leading-relaxed border-t border-[#E8DCC4]/10">
+                          {item.a}
+                        </div>
                       </div>
-                    )}
+                    </div>
                   </div>
                 );
               })}
